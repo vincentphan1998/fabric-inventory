@@ -1,0 +1,66 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/**
+ * Minimal inventory data model to get you started.
+ * We’ll add auth and more tables later.
+ */
+
+model Product {
+  id            String         @id @default(cuid())
+  sku           String         @unique
+  name          String
+  description   String?
+  unit          String?        // e.g., meter, yard, roll
+  // Use Decimal scalars without native type for SQLite
+  cost          Decimal?
+  price         Decimal?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  // relationships
+  stockMovements StockMovement[]
+}
+
+model Supplier {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StockLocation {
+  id            String         @id @default(cuid())
+  name          String         @unique  // e.g., “Main Warehouse”, “Hanoi Store”
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  stockMovements StockMovement[]
+}
+
+/**
+ * Positive quantity = stock in, negative quantity = stock out
+ * reason: "purchase", "sale", "adjustment", etc.
+ */
+model StockMovement {
+  id           String        @id @default(cuid())
+  productId    String
+  locationId   String
+  quantity     Int
+  reason       String
+  note         String?
+  createdAt    DateTime      @default(now())
+
+  product      Product       @relation(fields: [productId], references: [id])
+  location     StockLocation @relation(fields: [locationId], references: [id])
+}
